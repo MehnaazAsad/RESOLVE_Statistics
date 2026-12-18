@@ -148,27 +148,6 @@ def get_err_data_legacy(survey, path):
                     (mock_pd.grpcz_cen.values <= max_cz) & \
                     (mock_pd.M_r.values <= mag_limit)].reset_index(drop=True)
 
-            # ## Using best-fit found for old ECO data using optimize_hybridqm_eco,py
-            # Mstar_q = 10.39 # Msun/h
-            # Mh_q = 14.85 # Msun/h
-            # mu = 0.65
-            # nu = 0.16
-
-            # ## Using best-fit found for new ECO data using optimize_qm_eco.py 
-            # ## for hybrid quenching model
-            # Mstar_q = 10.49 # Msun/h
-            # Mh_q = 14.03 # Msun/h
-            # mu = 0.69
-            # nu = 0.148
-
-            # ## Using best-fit found for new ECO data using result from chain 67
-            # ## i.e. hybrid quenching model
-            # bf_from_last_chain = [10.1942986, 14.5454828, 0.708013630,
-            #     0.00722556715]
-
-            # ## 75
-            # bf_from_last_chain = [10.215486, 13.987752, 0.753758, 0.025111]
-            
             ## Using best-fit found for new ECO data using result from chain 59
             ## i.e. hybrid quenching model which was the last time sigma-M* was
             ## used i.e. stacked_stat = True
@@ -179,13 +158,6 @@ def get_err_data_legacy(survey, path):
             Mh_q = bf_from_last_chain[1] # Msun/h
             mu = bf_from_last_chain[2]
             nu = bf_from_last_chain[3]
-
-            # ## Using best-fit found for new ECO data using optimize_qm_eco.py 
-            # ## for halo quenching model
-            # Mh_qc = 12.61 # Msun/h
-            # Mh_qs = 13.5 # Msun/h
-            # mu_c = 0.40
-            # mu_s = 0.148
 
             ## Using best-fit found for new ECO data using result from chain 62
             ## i.e. halo quenching model
