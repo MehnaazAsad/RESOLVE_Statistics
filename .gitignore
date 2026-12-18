@@ -81,7 +81,6 @@ reports/figures/
 src/debug
 src/tutorials
 /data/
-src/single_use/figures
 .vscode
 src/fof
 src/mcmc/all_params/data/
@@ -96,3 +95,4 @@ src/mcmc/all_params/data/
 src/template.py
 resolve_statistics.code-workspace
 =3.6
+*.png
