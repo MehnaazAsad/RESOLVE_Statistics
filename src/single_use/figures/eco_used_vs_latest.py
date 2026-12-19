@@ -1625,7 +1625,7 @@ plt.show()
 ############################################################################
 
 
-# # #* Blue fraction from mocks and data for paper
+#* Blue fraction from mocks and data for paper
 
 bf_used = obs_used[1]
 bf_latest = obs_latest[1]
@@ -1671,54 +1671,9 @@ plt.minorticks_on()
 #         bbox_inches="tight", dpi=1200)
 plt.show()
 
+############################################################################
 
-# #* Velocity dispersion from mocks and data for paper
-
-bins_red=np.linspace(1,2.8,5)
-bins_blue=np.linspace(1,2.5,5)
-bins_red = 0.5 * (bins_red[1:] + bins_red[:-1])
-bins_blue = 0.5 * (bins_blue[1:] + bins_blue[:-1])
-
-data_red = combined_df.values[:,12:16]
-data_blue = combined_df.values[:,16:20]
-
-upper_bound = np.nanmean(data_red, axis=0) + \
-    np.nanstd(data_red, axis=0)
-lower_bound = np.nanmean(data_red, axis=0) - \
-    np.nanstd(data_red, axis=0)
-
-red_max = []
-red_min = []
-for idx in range(len(upper_bound)):
-    idxs = np.where(np.logical_and(data_red.T[idx]
-        >=lower_bound[idx], data_red.T[idx]<=upper_bound[idx]))
-    nums = data_red.T[idx][idxs]
-    red_min.append(min(nums))
-    red_max.append(max(nums))
-
-upper_bound = np.nanmean(data_blue, axis=0) + \
-    np.nanstd(data_blue, axis=0)
-lower_bound = np.nanmean(data_blue, axis=0) - \
-    np.nanstd(data_blue, axis=0)
-
-blue_max = []
-blue_min = []
-for idx in range(len(upper_bound)):
-    idxs = np.where(np.logical_and(data_blue.T[idx]
-        >=lower_bound[idx], data_blue.T[idx]<=upper_bound[idx]))
-    nums = data_blue.T[idx][idxs]
-    blue_min.append(min(nums))
-    blue_max.append(max(nums))
-
-red_max = np.array(red_max)
-red_min = np.array(red_min)
-blue_max = np.array(blue_max)
-blue_min = np.array(blue_min)
-
-midpoint_red_err = (red_max * red_min) ** 0.5
-midpoint_blue_err = (blue_max * blue_min) ** 0.5
-red_data_midpoint_diff = 10**mean_mstar_red_data[0] - 10**midpoint_red_err 
-blue_data_midpoint_diff = 10**mean_mstar_blue_data[0] - 10**midpoint_blue_err
+#* Velocity dispersion from mocks and data for paper
 
 fig3 = plt.figure()
 # mt_red = plt.fill_between(x=bins_red, y1=np.log10(np.abs(10**red_min + red_data_midpoint_diff)), 
