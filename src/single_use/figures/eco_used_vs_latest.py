@@ -214,168 +214,6 @@ def assign_colour_label_data(catl):
 
     return catl
 
-def group_skycoords(galaxyra, galaxydec, galaxycz, galaxygrpid):
-    """
-    -----
-    Obtain a list of group centers (RA/Dec/cz) given a list of galaxy coordinates (equatorial)
-    and their corresponding group ID numbers.
-    
-    Inputs (all same length)
-       galaxyra : 1D iterable,  list of galaxy RA values in decimal degrees
-       galaxydec : 1D iterable, list of galaxy dec values in decimal degrees
-       galaxycz : 1D iterable, list of galaxy cz values in km/s
-       galaxygrpid : 1D iterable, group ID number for every galaxy in previous arguments.
-    
-    Outputs (all shape match `galaxyra`)
-       groupra : RA in decimal degrees of galaxy i's group center.
-       groupdec : Declination in decimal degrees of galaxy i's group center.
-       groupcz : Redshift velocity in km/s of galaxy i's group center.
-    
-    Note: the FoF code of AA Berlind uses theta_i = declination, with theta_cen = 
-    the central declination. This version uses theta_i = pi/2-dec, with some trig functions
-    changed so that the output *matches* that of Berlind's FoF code (my "deccen" is the same as
-    his "thetacen", to be exact.)
-    -----
-    """
-    # Prepare cartesian coordinates of input galaxies
-    ngalaxies = len(galaxyra)
-    galaxyphi = galaxyra * np.pi/180.
-    galaxytheta = np.pi/2. - galaxydec*np.pi/180.
-    galaxyx = np.sin(galaxytheta)*np.cos(galaxyphi)
-    galaxyy = np.sin(galaxytheta)*np.sin(galaxyphi)
-    galaxyz = np.cos(galaxytheta)
-    # Prepare output arrays
-    uniqidnumbers = np.unique(galaxygrpid)
-    groupra = np.zeros(ngalaxies)
-    groupdec = np.zeros(ngalaxies)
-    groupcz = np.zeros(ngalaxies)
-    for i,uid in enumerate(uniqidnumbers):
-        sel=np.where(galaxygrpid==uid)
-        nmembers = len(galaxygrpid[sel])
-        xcen=np.sum(galaxycz[sel]*galaxyx[sel])/nmembers
-        ycen=np.sum(galaxycz[sel]*galaxyy[sel])/nmembers
-        zcen=np.sum(galaxycz[sel]*galaxyz[sel])/nmembers
-        czcen = np.sqrt(xcen**2 + ycen**2 + zcen**2)
-        deccen = np.arcsin(zcen/czcen)*180.0/np.pi # degrees
-        if (ycen >=0 and xcen >=0):
-            phicor = 0.0
-        elif (ycen < 0 and xcen < 0):
-            phicor = 180.0
-        elif (ycen >= 0 and xcen < 0):
-            phicor = 180.0
-        elif (ycen < 0 and xcen >=0):
-            phicor = 360.0
-        elif (xcen==0 and ycen==0):
-            print("Warning: xcen=0 and ycen=0 for group {}".format(galaxygrpid[i]))
-        # set up phicorrection and return phicen.
-        racen=np.arctan(ycen/xcen)*(180/np.pi)+phicor # in degrees
-        # set values at each element in the array that belongs to the group under iteration
-        groupra[sel] = racen # in degrees
-        groupdec[sel] = deccen # in degrees
-        groupcz[sel] = czcen
-    return groupra, groupdec, groupcz
-
-def multiplicity_function(grpids, return_by_galaxy=False):
-    """
-    Return counts for binning based on group ID numbers.
-    Parameters
-    ----------
-    grpids : iterable
-        List of group ID numbers. Length must match # galaxies.
-    Returns
-    -------
-    occurences : list
-        Number of galaxies in each galaxy group (length matches # groups).
-    """
-    grpids=np.asarray(grpids)
-    uniqid = np.unique(grpids)
-    if return_by_galaxy:
-        grpn_by_gal=np.zeros(len(grpids)).astype(int)
-        for idv in grpids:
-            sel = np.where(grpids==idv)
-            grpn_by_gal[sel]=len(sel[0])
-        return grpn_by_gal
-    else:
-        occurences=[]
-        for uid in uniqid:
-            sel = np.where(grpids==uid)
-            occurences.append(len(grpids[sel]))
-        return occurences
-
-def angular_separation(ra1,dec1,ra2,dec2):
-    """
-    Compute the angular separation bewteen two lists of galaxies using the Haversine formula.
-    
-    Parameters
-    ------------
-    ra1, dec1, ra2, dec2 : array-like
-       Lists of right-ascension and declination values for input targets, in decimal degrees. 
-    
-    Returns
-    ------------
-    angle : np.array
-       Array containing the angular separations between coordinates in list #1 and list #2, as above.
-       Return value expressed in radians, NOT decimal degrees.
-    """
-    phi1 = ra1*np.pi/180.
-    phi2 = ra2*np.pi/180.
-    theta1 = np.pi/2. - dec1*np.pi/180.
-    theta2 = np.pi/2. - dec2*np.pi/180.
-    return 2*np.arcsin(np.sqrt(np.sin((theta2-theta1)/2.0)**2.0 + np.sin(theta1)*np.sin(theta2)*np.sin((phi2 - phi1)/2.0)**2.0))
-
-def split_false_pairs(galra, galde, galcz, galgroupid):
-    """
-    Split false-pairs of FoF groups following the algorithm
-    of Eckert et al. (2017), Appendix A.
-    https://ui.adsabs.harvard.edu/abs/2017ApJ...849...20E/abstract
-    Parameters
-    ---------------------
-    galra : array_like
-        Array containing galaxy RA.
-        Units: decimal degrees.
-    galde : array_like
-        Array containing containing galaxy DEC.
-        Units: degrees.
-    galcz : array_like
-        Array containing cz of galaxies.
-        Units: km/s
-    galid : array_like
-        Array containing group ID number for each galaxy.
-    
-    Returns
-    ---------------------
-    newgroupid : np.array
-        Updated group ID numbers.
-    """
-    groupra,groupde,groupcz=group_skycoords(galra,galde,galcz,galgroupid)
-    groupn = multiplicity_function(galgroupid, return_by_galaxy=True)
-    newgroupid = np.copy(galgroupid)
-    brokenupids = np.arange(len(newgroupid))+np.max(galgroupid)+100
-    # brokenupids_start = np.max(galgroupid)+1
-    r75func = lambda r1,r2: 0.75*(r2-r1)+r1
-    n2grps = np.unique(galgroupid[np.where(groupn==2)])
-    ## parameters corresponding to Katie's dividing line in cz-rproj space
-    bb=360.
-    mm = (bb-0.0)/(0.0-0.12)
-
-    for ii,gg in enumerate(n2grps):
-        # pair of indices where group's ngal == 2
-        galsel = np.where(galgroupid==gg)
-        deltacz = np.abs(np.diff(galcz[galsel])) 
-        theta = angular_separation(galra[galsel],galde[galsel],groupra[galsel],\
-            groupde[galsel])
-        rproj = theta*groupcz[galsel][0]/70.
-        grprproj = r75func(np.min(rproj),np.max(rproj))
-        keepN2 = bool((deltacz<(mm*grprproj+bb)))
-        if (not keepN2):
-            # break
-            newgroupid[galsel]=brokenupids[galsel]
-            # newgroupid[galsel] = np.array([brokenupids_start, brokenupids_start+1])
-            # brokenupids_start+=2
-        else:
-            pass
-    return newgroupid 
-
 def mock_add_grpcz(df, grpid_col=None, galtype_col=None, cen_cz_col=None):
     cen_subset_df = df.loc[df[galtype_col] == 1].sort_values(by=grpid_col)
     # Sum doesn't actually add up anything here but I didn't know how to get
@@ -391,211 +229,6 @@ def mock_add_grpcz(df, grpid_col=None, galtype_col=None, cen_cz_col=None):
     zip_iterator = zip(list(cen_subset_df[grpid_col]), list(av_cz))
     a_dictionary = dict(zip_iterator)
     df['grpcz_av'] = df['{0}'.format(grpid_col)].map(a_dictionary)
-
-    return df
-
-def hybrid_quenching_model(theta, gals_df, mock, randint=None):
-    """
-    Apply hybrid quenching model from Zu and Mandelbaum 2015
-
-    Parameters
-    ----------
-    gals_df: pandas dataframe
-        Mock catalog
-
-    Returns
-    ---------
-    f_red_cen: array
-        Array of central red fractions
-    f_red_sat: array
-        Array of satellite red fractions
-    """
-
-    # parameter values from Table 1 of Zu and Mandelbaum 2015 "prior case"
-    Mstar_q = theta[0] # Msun/h
-    Mh_q = theta[1] # Msun/h
-    mu = theta[2]
-    nu = theta[3]
-
-    cen_hosthalo_mass_arr, sat_hosthalo_mass_arr = get_host_halo_mock(gals_df, \
-        mock)
-    cen_stellar_mass_arr, sat_stellar_mass_arr = get_stellar_mock(gals_df, mock, \
-        randint)
-
-    f_red_cen = 1 - np.exp(-((cen_stellar_mass_arr/(10**Mstar_q))**mu))
-
-    g_Mstar = np.exp(-((sat_stellar_mass_arr/(10**Mstar_q))**mu))
-    h_Mh = np.exp(-((sat_hosthalo_mass_arr/(10**Mh_q))**nu))
-    f_red_sat = 1 - (g_Mstar * h_Mh)
-
-    return f_red_cen, f_red_sat
-
-def halo_quenching_model(theta, gals_df, mock):
-    """
-    Apply halo quenching model from Zu and Mandelbaum 2015
-
-    Parameters
-    ----------
-    gals_df: pandas dataframe
-        Mock catalog
-
-    Returns
-    ---------
-    f_red_cen: array
-        Array of central red fractions
-    f_red_sat: array
-        Array of satellite red fractions
-    """
-
-    # parameter values from Table 1 of Zu and Mandelbaum 2015 "prior case"
-    Mh_qc = theta[0] # Msun/h 
-    Mh_qs = theta[1] # Msun/h
-    mu_c = theta[2]
-    mu_s = theta[3]
-
-    cen_hosthalo_mass_arr, sat_hosthalo_mass_arr = get_host_halo_mock(gals_df, \
-        mock)
-
-    f_red_cen = 1 - np.exp(-((cen_hosthalo_mass_arr/(10**Mh_qc))**mu_c))
-    f_red_sat = 1 - np.exp(-((sat_hosthalo_mass_arr/(10**Mh_qs))**mu_s))
-
-    return f_red_cen, f_red_sat
-
-def get_host_halo_mock(df, mock):
-    """
-    Get host halo mass from mock catalog
-
-    Parameters
-    ----------
-    gals_df: pandas dataframe
-        Mock catalog
-
-    Returns
-    ---------
-    cen_halos: array
-        Array of central host halo masses
-    sat_halos: array
-        Array of satellite host halo masses
-    """
-
-    # groups = df.groupby('halo_id')
-    # keys = groups.groups.keys()
-
-    # for key in keys:
-    #     group = groups.get_group(key)
-    # for index, value in enumerate(group.cs_flag):
-    #     if value == 1:
-    #         cen_halos.append(group.loghalom.values[index])
-    #     else:
-    #         sat_halos.append(group.loghalom.values[index])
-
-    if mock == 'vishnu':
-        cen_halos = df.halo_mvir[df.cs_flag == 1].reset_index(drop=True)
-        sat_halos = df.halo_mvir_host_halo[df.cs_flag == 0].reset_index(drop=True)
-    else:
-        # Both cen and sat are the same mass for a halo i.e. the satellites
-        # are assigned a halo mass of the central. 
-        cen_halos = 10**(df.loghalom[df.cs_flag == 1]).reset_index(drop=True)
-        sat_halos = 10**(df.loghalom[df.cs_flag == 0]).reset_index(drop=True)
-
-    cen_halos = np.array(cen_halos)
-    sat_halos = np.array(sat_halos)
-
-    return cen_halos, sat_halos
-
-def get_stellar_mock(df, mock, randint=None):
-    """
-    Get stellar mass from mock catalog
-
-    Parameters
-    ----------
-    gals_df: pandas dataframe
-        Mock catalog
-
-    Returns
-    ---------
-    cen_gals: array
-        Array of central stellar masses
-    sat_gals: array
-        Array of satellite stellar masses
-    """
-
-    if mock == 'vishnu' and randint:
-        cen_gals = []
-        sat_gals = []
-        for idx,value in enumerate(df.cs_flag):
-            if value == 1:
-                cen_gals.append(10**(df['{0}'.format(randint)].values[idx]))
-            elif value == 0:
-                sat_gals.append(10**(df['{0}'.format(randint)].values[idx]))
-
-    elif mock == 'vishnu':
-        cen_gals = 10**(df.logmstar[df.cs_flag == 1]).reset_index(drop=True)
-        sat_gals = 10**(df.logmstar[df.cs_flag == 0]).reset_index(drop=True)
-    
-    else:
-        cen_gals = []
-        sat_gals = []
-        for idx,value in enumerate(df.cs_flag):
-            if value == 1:
-                cen_gals.append((10**(df.logmstar.values[idx]))/2.041)
-            elif value == 0:
-                sat_gals.append((10**(df.logmstar.values[idx]))/2.041)
-
-    cen_gals = np.array(cen_gals)
-    sat_gals = np.array(sat_gals)
-
-    return cen_gals, sat_gals
-
-def assign_colour_label_mock(f_red_cen, f_red_sat, df, drop_fred=False):
-    """
-    Assign colour label to mock catalog
-
-    Parameters
-    ----------
-    f_red_cen: array
-        Array of central red fractions
-    f_red_sat: array
-        Array of satellite red fractions
-    gals_df: pandas Dataframe
-        Mock catalog
-    drop_fred: boolean
-        Whether or not to keep red fraction column after colour has been
-        assigned
-
-    Returns
-    ---------
-    df: pandas Dataframe
-        Dataframe with colour label and random number assigned as 
-        new columns
-    """
-
-    # Saving labels
-    color_label_arr = [[] for x in range(len(df))]
-    # Adding columns for f_red to df
-    df.loc[:, 'f_red'] = np.zeros(len(df))
-    df.loc[df['cs_flag'] == 1, 'f_red'] = f_red_cen
-    df.loc[df['cs_flag'] == 0, 'f_red'] = f_red_sat
-    # Converting to array
-    f_red_arr = df['f_red'].values
-    # Looping over galaxies
-    for ii, cs_ii in enumerate(df['cs_flag']):
-        # Draw a random number
-        rng = np.random.default_rng(df['galid'][ii])
-        rfloat = rng.uniform()
-        # Comparing against f_red
-        if (rfloat >= f_red_arr[ii]):
-            color_label = 'B'
-        else:
-            color_label = 'R'
-        # Saving to list
-        color_label_arr[ii] = color_label
-    
-    ## Assigning to DataFrame
-    df.loc[:, 'colour_label'] = color_label_arr
-    # Dropping 'f_red` column
-    if drop_fred:
-        df.drop('f_red', axis=1, inplace=True)
 
     return df
 
@@ -1717,6 +1350,9 @@ plt.show()
 ############################################################################
 #* Stacked sigma from mocks and data for paper
 
+grpcen_used = obs_used[3]
+grpcen_latest = obs_latest[3]
+
 if mf_type == 'smf':
     bin_min = 8.6
 elif mf_type == 'bmf':
@@ -1726,40 +1362,31 @@ bins_blue=np.linspace(bin_min,10.8,5)
 bins_red = 0.5 * (bins_red[1:] + bins_red[:-1])
 bins_blue = 0.5 * (bins_blue[1:] + bins_blue[:-1])
 
+fig4 = plt.figure()
 
-fig3 = plt.figure()
+dt_red_used = plt.errorbar(bins_red, grpcen_used[0][0], yerr=sigma_average[20:24], color='indianred', fmt='^', ecolor='indianred',markersize=10, capsize=7, capthick=1.5, zorder=10)
+dt_blue_used = plt.errorbar(bins_blue, grpcen_used[1][0], yerr=sigma_average[24:28], color='cornflowerblue', fmt='^',ecolor='cornflowerblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
 
-mt_red = plt.fill_between(x=bins_red, y1=sigma_red_data+sigma_average[20:24], 
-    y2=sigma_red_data-sigma_average[20:24], color='indianred', alpha=0.4)
-mt_blue = plt.fill_between(x=bins_blue, y1=sigma_blue_data+sigma_average[24:28], 
-    y2=sigma_blue_data-sigma_average[24:28], color='cornflowerblue', alpha=0.4)
-
-dt_red = plt.scatter(bins_red, sigma_red_data, 
-    color='indianred', s=150, zorder=10, marker='^')
-dt_blue = plt.scatter(bins_blue, sigma_blue_data,
-    color='cornflowerblue', s=150, zorder=10, marker='^')
-
-dt_red_latest = plt.scatter(bins_red, sigma_red_new, 
-    color='maroon', s=150, zorder=10, marker='^')
-dt_blue_latest = plt.scatter(bins_blue, sigma_blue_new,
-    color='darkblue', s=150, zorder=10, marker='^')
+dt_red_latest = plt.errorbar(bins_red, grpcen_latest[0][0], yerr=sigma_average[20:24], color='maroon', fmt='^', ecolor='maroon',markersize=10, capsize=7, capthick=1.5, zorder=10)
+dt_blue_latest = plt.errorbar(bins_blue, grpcen_latest[1][0], yerr=sigma_average[24:28], color='darkblue', fmt='^', ecolor='darkblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
 
 plt.ylabel(r'\boldmath$\log \sigma \left[\mathrm{km\ s^{-1}} \right]$', fontsize=20)
 if mf_type == 'smf':
     plt.xlabel(r'\boldmath$\log M_{*, group\ cen} \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
 elif mf_type == 'bmf':
     plt.xlabel(r'\boldmath$\log M_{b, group\ cen} \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
-plt.legend([(dt_red, dt_blue), (dt_red_latest, dt_blue_latest), (mt_red, mt_blue)], 
+
+plt.legend([(dt_red_used, dt_blue_used), (dt_red_latest, dt_blue_latest)], 
     ['ECO used', 'ECO latest', 'Mocks'],
     handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='lower right', 
     prop={'size':20})
 plt.minorticks_on()
-if mf_type == 'smf':
-    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp_offsetmocks.pdf', 
-        bbox_inches="tight", dpi=1200)
-elif mf_type == 'bmf':
-    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp_bary.pdf', 
-        bbox_inches="tight", dpi=1200)
+# if mf_type == 'smf':
+#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp_offsetmocks.pdf', 
+#         bbox_inches="tight", dpi=1200)
+# elif mf_type == 'bmf':
+#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp_bary.pdf', 
+#         bbox_inches="tight", dpi=1200)
 
 plt.show()
 
