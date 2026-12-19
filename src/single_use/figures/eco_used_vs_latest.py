@@ -1715,7 +1715,8 @@ plt.minorticks_on()
 plt.show()
 
 ############################################################################
-## Stacked sigma from mocks and data for paper
+#* Stacked sigma from mocks and data for paper
+
 if mf_type == 'smf':
     bin_min = 8.6
 elif mf_type == 'bmf':
@@ -1725,52 +1726,8 @@ bins_blue=np.linspace(bin_min,10.8,5)
 bins_red = 0.5 * (bins_red[1:] + bins_red[:-1])
 bins_blue = 0.5 * (bins_blue[1:] + bins_blue[:-1])
 
-data_red = combined_df.values[:,20:24]
-data_blue = combined_df.values[:,24:28]
-
-upper_bound = np.nanmean(data_red, axis=0) + \
-    np.nanstd(data_red, axis=0)
-lower_bound = np.nanmean(data_red, axis=0) - \
-    np.nanstd(data_red, axis=0)
-
-red_max = []
-red_min = []
-for idx in range(len(upper_bound)):
-    idxs = np.where(np.logical_and(data_red.T[idx]
-        >=lower_bound[idx], data_red.T[idx]<=upper_bound[idx]))
-    nums = data_red.T[idx][idxs]
-    red_min.append(min(nums))
-    red_max.append(max(nums))
-
-upper_bound = np.nanmean(data_blue, axis=0) + \
-    np.nanstd(data_blue, axis=0)
-lower_bound = np.nanmean(data_blue, axis=0) - \
-    np.nanstd(data_blue, axis=0)
-
-blue_max = []
-blue_min = []
-for idx in range(len(upper_bound)):
-    idxs = np.where(np.logical_and(data_blue.T[idx]
-        >=lower_bound[idx], data_blue.T[idx]<=upper_bound[idx]))
-    nums = data_blue.T[idx][idxs]
-    blue_min.append(min(nums))
-    blue_max.append(max(nums))
-
-red_max = np.array(red_max)
-red_min = np.array(red_min)
-blue_max = np.array(blue_max)
-blue_min = np.array(blue_min)
-
-midpoint_red_err = (red_max * red_min) ** 0.5
-midpoint_blue_err = (blue_max * blue_min) ** 0.5
-red_data_midpoint_diff = 10**sigma_red_data - 10**midpoint_red_err
-blue_data_midpoint_diff = 10**sigma_blue_data - 10**midpoint_blue_err
 
 fig3 = plt.figure()
-# mt_red = plt.fill_between(x=bins_red, y1=np.log10(np.abs(10**red_min + red_data_midpoint_diff)), 
-#     y2=np.log10(10**red_max + red_data_midpoint_diff), color='indianred', alpha=0.4)
-# mt_blue = plt.fill_between(x=bins_blue, y1=np.log10(10**blue_min + blue_data_midpoint_diff), 
-#     y2=np.log10(10**blue_max + blue_data_midpoint_diff), color='cornflowerblue', alpha=0.4)
 
 mt_red = plt.fill_between(x=bins_red, y1=sigma_red_data+sigma_average[20:24], 
     y2=sigma_red_data-sigma_average[20:24], color='indianred', alpha=0.4)
