@@ -50,13 +50,17 @@ def group_finding(mock_pd, mock_zz_file, param_dict, file_ext='csv'):
     grep_g_file     = '{0}.galcatl_grep_g.{1}'.format(mock_zz_file, file_ext)
     mock_coord_path = '{0}.galcatl_radeccz.{1}'.format(mock_zz_file, file_ext)
     ## RA-DEC-CZ file
-    mock_coord_pd = mock_pd[['ra','dec','cz']].to_csv(mock_coord_path,
-                        sep=' ', header=None, index=False)
+    if mf_type == "smf":
+        mock_coord_pd = mock_pd[['ra','dec','cz','logmstar']].to_csv(mock_coord_path, sep=' ', header=None, index=False)
+    #* not sure the line below is necessary since cen/sat designation happens later in the group mass assignment function depending on whether smf or bmf is used
+    elif mf_type == "bmf":
+        mock_coord_pd = mock_pd[['ra','dec','cz','logmbary_a23']].to_csv(mock_coord_path, sep=' ', header=None, index=False)
     # cu.File_Exists(mock_coord_path)
     ## Creating `FoF` command and executing it
-    fof_exe = '/fs1/caldervf/custom_utilities_c/group_finder_fof/fof9_ascii'
+    fof_exe = '/Users/asadm2/Documents/Grad_School/Research/Repositories/resolve_statistics/src/fof/fof9_ascii'
     # cu.File_Exists(fof_exe)
     # FoF command
+    print("this is the grep file {0}".format(grep_file))
     fof_str = '{0} {1} {2} {3} {4} {5} {6} {7} > {8}'
     fof_arr = [ fof_exe,
                 param_dict['survey_vol'],
@@ -85,7 +89,7 @@ def group_finding(mock_pd, mock_zz_file, param_dict, file_ext='csv'):
     ##
     ## Extracting galaxy and group information
     # Column names
-    gal_names   = ['groupid', 'galid', 'ra', 'dec', 'z']
+    gal_names   = ['groupid', 'galid', 'ra', 'dec', 'z', 'CS']
     group_names = [ 'G', 'groupid', 'cen_ra', 'cen_dec', 'cen_z', 'ngals',\
                     'sigma_v', 'rproj']
     # Pandas DataFrames
@@ -238,9 +242,6 @@ def group_mass_assignment(mockgal_pd, mockgroup_pd, param_dict):
     gal_pd   = mockgal_pd.copy()
     group_pd = mockgroup_pd.copy()
 
-    # ## Changing stellar mass to log
-    # gal_pd['logmstar'] = np.log10(gal_pd['stellar_mass'])
-
     ## Constants
     Cens     = int(1)
     Sats     = int(0)
@@ -301,8 +302,7 @@ def group_mass_assignment(mockgal_pd, mockgroup_pd, param_dict):
     ##
     ## --- Halo Abundance Matching --- ##
     ## Mass function for given cosmology
-    path_to_hmf = '/fs1/caldervf/Repositories/Large_Scale_Structure/ECO/'\
-        'ECO_Mocks_Catls/data/interim/MF/Planck/ECO/Planck_H0_100.0_HMF_warren.csv'
+    path_to_hmf = '/Users/asadm2/Documents/Grad_School/Research/Repositories/resolve_statistics/data/external/Planck_H0_100.0_HMF_warren.csv'
 
     hmf_pd = pd.read_csv(path_to_hmf, sep=',')
 
@@ -441,6 +441,8 @@ def group_skycoords(galaxyra, galaxydec, galaxycz, galaxygrpid):
             phicor = 360.0
         elif (xcen==0 and ycen==0):
             print("Warning: xcen=0 and ycen=0 for group {}".format(galaxygrpid[i]))
+        else:
+            print(xcen, ycen, sel, nmembers)
         # set up phicorrection and return phicen.
         racen=np.arctan(ycen/xcen)*(180/np.pi)+phicor # in degrees
         # set values at each element in the array that belongs to the group under iteration
@@ -574,7 +576,7 @@ eco = {
     'l_para': 1.1,
     'nmin': 1,
     'verbose': True,
-    'catl_type': 'mbary'
+    'catl_type': 'mbary' # either mstar or mbary
 }
 
 param_dict = vars()[survey]
@@ -584,17 +586,17 @@ path_to_raw = dict_of_paths['raw_dir']
 path_to_data = dict_of_paths['data_dir']
 path_to_processed = dict_of_paths['proc_dir']
 
-catl_file = path_to_raw + "eco/ecodr3.csv"
-duplicate_file = path_to_raw + "ECO_duplicate_classification.csv"
+# catl_file = path_to_raw + "eco/ecodr3.csv" # used this for final mcmc runs (july 2022)
+# catl_file = path_to_raw + "ECODR3_Feb2023_formehnaaz.csv" # used only for testing
+# catl_file = path_to_raw + "eco/ecodr3_072723.csv" # latest used but only for testing effect on obs
+catl_file = path_to_raw + "eco/ecodr3_181226.csv" # testing latest for comparing observables with catalog used
+# duplicate_file = path_to_raw + "ECO_duplicate_classification.csv"
 catl_colours_file = path_to_raw + "eco_dr3_colours.csv"
 
 eco_buff = pd.read_csv(catl_file, delimiter=",", header=0) 
-eco_duplicates = pd.read_csv(duplicate_file, header=0)
+# eco_duplicates = pd.read_csv(duplicate_file, header=0)
 eco_colours = pd.read_csv(catl_colours_file, header=0, index_col=0) 
 
-# Removing duplicate entries
-duplicate_names = eco_duplicates.NAME.loc[eco_duplicates.DUP > 0]
-eco_buff = eco_buff[~eco_buff.name.isin(duplicate_names)].reset_index(drop=True)
 
 # Combining colour information
 eco_buff = pd.merge(eco_buff, eco_colours, left_on='name', right_on='galname')\
@@ -684,11 +686,11 @@ gal_group_df_new, group_df_new = \
 print('Writing to output files')
 if mf_type == 'smf':
     pandas_df_to_hdf5_file(data=gal_group_df_new,
-        hdf5_file=path_to_processed + 'gal_group_eco_stellar_buffer_volh1_dr3.hdf5', 
+        hdf5_file=path_to_processed + 'gal_group_eco_stellar_buffer_volh1_dr3_latest.hdf5', 
         key='gal_group_df')
 elif mf_type == 'bmf':
     pandas_df_to_hdf5_file(data=gal_group_df_new,
-        hdf5_file=path_to_processed + 'gal_group_eco_bary_buffer_volh1_dr3.hdf5', 
+        hdf5_file=path_to_processed + 'gal_group_eco_bary_buffer_volh1_dr3_latest.hdf5', 
         key='gal_group_df')
 
 
