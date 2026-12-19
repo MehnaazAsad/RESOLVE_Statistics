@@ -1622,68 +1622,12 @@ plt.minorticks_on()
 plt.show()
 
 
-
-
-
 ############################################################################
 
 
 # # #* Blue fraction from mocks and data for paper
 
-data_cen = combined_df.values[:,4:8]
-data_sat = combined_df.values[:,8:12]
-
-upper_bound = np.nanmean(data_cen, axis=0) + \
-    np.nanstd(data_cen, axis=0)
-lower_bound = np.nanmean(data_cen, axis=0) - \
-    np.nanstd(data_cen, axis=0)
-
-cen_max = []
-cen_min = []
-for idx in range(len(upper_bound)):
-    idxs = np.where(np.logical_and(data_cen.T[idx]
-        >=lower_bound[idx], data_cen.T[idx]<=upper_bound[idx]))
-    nums = data_cen.T[idx][idxs]
-    cen_min.append(min(nums))
-    cen_max.append(max(nums))
-
-upper_bound = np.nanmean(data_sat, axis=0) + \
-    np.nanstd(data_sat, axis=0)
-lower_bound = np.nanmean(data_sat, axis=0) - \
-    np.nanstd(data_sat, axis=0)
-
-sat_max = []
-sat_min = []
-for idx in range(len(upper_bound)):
-    idxs = np.where(np.logical_and(data_sat.T[idx]
-        >=lower_bound[idx], data_sat.T[idx]<=upper_bound[idx]))
-    nums = data_sat.T[idx][idxs]
-    sat_min.append(min(nums))
-    sat_max.append(max(nums))
-
-cen_max = np.array(cen_max)
-cen_min = np.array(cen_min)
-sat_max = np.array(sat_max)
-sat_min = np.array(sat_min)
-
-midpoint_cen_err = (cen_max * cen_min) ** 0.5
-midpoint_sat_err = (sat_max * sat_min) ** 0.5
-cen_data_midpoint_diff = f_blue_data[2] - midpoint_cen_err 
-sat_data_midpoint_diff = f_blue_data[3] - midpoint_sat_err
-
 fig2 = plt.figure()
-
-#* Points not truly in the middle like in next figure. They're just shifted.
-# mt_cen = plt.fill_between(x=f_blue_data[0], y1=cen_max + (f_blue_data[2] - cen_max), 
-#     y2=cen_min + (f_blue_data[2] - cen_min) - (np.array(cen_max) - np.array(cen_min)), color='rebeccapurple', alpha=0.4)
-# mt_sat = plt.fill_between(x=f_blue_data[0], y1=sat_max + (f_blue_data[3] - sat_max), 
-#     y2=sat_min + (f_blue_data[3] - sat_min) - (np.array(sat_max) - np.array(sat_min)), color='goldenrod', alpha=0.4)
-
-#* Used this when only had one df instead of average of 100
-# mt_cen = plt.fill_between(x=f_blue_data[0], y1=cen_max + cen_data_midpoint_diff, 
-#     y2=cen_min + cen_data_midpoint_diff, color='rebeccapurple', alpha=0.4)
-# mt_sat = plt.fill_between(x=f_blue_data[0], y1=sat_max + sat_data_midpoint_diff, 
-#     y2=sat_min + sat_data_midpoint_diff, color='goldenrod', alpha=0.4)
 
 mt_cen = plt.fill_between(x=f_blue_data[0], y1=f_blue_data[2]+sigma_average[4:8], 
     y2=f_blue_data[2]-sigma_average[4:8], color='rebeccapurple', alpha=0.4)
