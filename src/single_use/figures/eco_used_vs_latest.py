@@ -1596,11 +1596,11 @@ fig1 = plt.figure()
 
 dt_used = plt.errorbar(mf_used[0], mf_used[1], 
             yerr=sigma_average[0:4],
-            color='k', fmt='s', ecolor='k', markersize=20, capsize=7,
+            color='k', fmt='s', ecolor='k', markersize=10, capsize=7,
             capthick=1.5, zorder=10, marker='^')
 dt_latest = plt.errorbar(mf_latest[0], mf_latest[1], 
             yerr=sigma_average[0:4],
-            color='maroon', fmt='s', ecolor='k', markersize=20, capsize=7,
+            color='maroon', fmt='s', ecolor='k', markersize=10, capsize=7,
             capthick=1.5, zorder=10, marker='^')
 
 if mf_type == 'smf':
@@ -1627,22 +1627,30 @@ plt.show()
 
 # # #* Blue fraction from mocks and data for paper
 
+bf_used = obs_used[1]
+bf_latest = obs_latest[1]
+
 fig2 = plt.figure()
 
-mt_cen = plt.fill_between(x=f_blue_data[0], y1=f_blue_data[2]+sigma_average[4:8], 
-    y2=f_blue_data[2]-sigma_average[4:8], color='rebeccapurple', alpha=0.4)
-mt_sat = plt.fill_between(x=f_blue_data[0], y1=f_blue_data[3]+sigma_average[8:12], 
-    y2=f_blue_data[3]-sigma_average[8:12], color='goldenrod', alpha=0.4)
+dt_cen_used = plt.errorbar(bf_used[0], 
+    bf_used[2], yerr=sigma_average[4:8],
+    color='rebeccapurple', fmt='s', ecolor='rebeccapurple', 
+    markersize=10, capsize=7,
+    capthick=1.5, zorder=10, marker='^')
+dt_sat_used = plt.errorbar(bf_used[0], bf_used[3], 
+    yerr=sigma_average[8:12],
+    color='goldenrod', fmt='s', ecolor='goldenrod', markersize=10, capsize=7,
+    capthick=1.5, zorder=10, marker='^')
 
-dt_cen_used = plt.scatter(f_blue_data[0], f_blue_data[2],
-    color='rebeccapurple', s=150, zorder=10, marker='^')
-dt_sat_used = plt.scatter(f_blue_data[0], f_blue_data[3],
-    color='goldenrod', s=150, zorder=10, marker='^')
-
-dt_cen_latest = plt.scatter(fblue_new[0], fblue_new[2],
-    color='midnightblue', s=150, zorder=10, marker='^')
-dt_sat_latest = plt.scatter(fblue_new[0], fblue_new[3],
-    color='orange', s=150, zorder=10, marker='^')
+dt_cen_latest = plt.errorbar(bf_latest[0], 
+    bf_latest[2], yerr=sigma_average[4:8],
+    color='rebeccapurple', fmt='s', ecolor='rebeccapurple', 
+    markersize=10, capsize=7,
+    capthick=1.5, zorder=10, marker='^')
+dt_sat_latest = plt.errorbar(bf_latest[0], bf_latest[3], 
+    yerr=sigma_average[8:12],
+    color='goldenrod', fmt='s', ecolor='goldenrod', markersize=10, capsize=7,
+    capthick=1.5, zorder=10, marker='^')
 
 if mf_type == 'smf':
     plt.xlabel(r'\boldmath$\log M_\star \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$', fontsize=20)
@@ -1651,16 +1659,16 @@ elif mf_type == 'bmf':
 plt.ylabel(r'\boldmath$f_{blue}$', fontsize=20)
 plt.ylim(0,1)
 # plt.title(r'Blue fractions from mocks and data')
-plt.legend([dt_cen_used, dt_sat_used, dt_cen_latest, dt_sat_latest, mt_cen, mt_sat], 
-    ['ECO cen used', 'ECO sat used', 'ECO cen latest', 'ECO sat latest', 'Mocks cen', 'Mocks sat'],
+plt.legend([dt_cen_used, dt_sat_used, dt_cen_latest, dt_sat_latest], 
+    ['ECO cen used', 'ECO sat used', 'ECO cen latest', 'ECO sat latest'],
     handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='upper right', prop={'size':17})
 plt.minorticks_on()
-if mf_type == 'smf':
-    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue_offsetmocks.pdf', 
-        bbox_inches="tight", dpi=1200)
-elif mf_type == 'bmf':
-    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue_bary.pdf', 
-        bbox_inches="tight", dpi=1200)
+# if mf_type == 'smf':
+#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue_offsetmocks.pdf', 
+#         bbox_inches="tight", dpi=1200)
+# elif mf_type == 'bmf':
+#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue_bary.pdf', 
+#         bbox_inches="tight", dpi=1200)
 plt.show()
 
 
