@@ -1,7 +1,6 @@
 """
-{This script finds the best-fit hybrid/halo quenching model parameters for the ECO
- data (in h=1.0) so that they can be applied to the mocks when measuring 
- error in data}
+{This script finds the best-fit hybrid/halo quenching model parameters for the ECO data (in h=1.0) so that they can be applied to the mocks when measuring 
+error in data}
 """
 
 from cosmo_utils.utils import work_paths as cwpaths
