@@ -1034,7 +1034,6 @@ def split_false_pairs(galra, galde, galcz, galgroupid):
 survey = 'eco'
 mf_type = 'smf'
 quenching = 'hybrid'
-machine = 'bender'
 level = 'group'
 stacked_stat = True
 
@@ -1344,8 +1343,6 @@ def calc_corr_mat(df):
 
 hf_read = h5py.File(path_to_proc + 'final_matrices/corr_matrices_28stats_{0}_{1}.h5'.
     format(quenching, mf_type), 'r')
-# hf_read = h5py.File('/Users/asadm2/Desktop/corr_matrices_28stats_{0}_{1}_nonps.h5'.
-#     format(quenching, mf_type), 'r')
 
 hf_read.keys()
 smf = hf_read.get('smf')
