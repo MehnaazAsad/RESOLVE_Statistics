@@ -12,7 +12,7 @@ class Settings():
         self.quenching = 'hybrid'
         self.machine = 'mac'
         self.survey = 'eco'
-        self.mf_type = 'bmf'
+        self.mf_type = 'smf'
         self.level = 'group'
         self.pca = True
         self.stacked_stat = True
