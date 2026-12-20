@@ -1,7 +1,5 @@
 """
-{This script carries out an MCMC analysis and varies Behroozi parameters as well 
- as quenching parameters simultaneously. Observables used are total SMF and blue
- fraction of galaxies both in bins of stellar mass.}
+{This script carries out an MCMC analysis and varies Behroozi parameters as well as quenching parameters simultaneously. Observables used are total SMF and blue fraction of galaxies both in bins of stellar mass.}
 """
 
 # Built-in/Generic Imports
