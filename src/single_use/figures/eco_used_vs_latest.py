@@ -1,5 +1,5 @@
 """
-{This script compares observables that were used in final analyses to those from the latest version of ECO}
+{This script compares observables that were used in final analyses to those from the latest version of ECO and plots observables for paper (figs 3-6)}
 """
 
 # Libs
@@ -1175,6 +1175,173 @@ def construct_observables(catl_file):
 
     return obs
 
+def compare_observables(obs_used, obs_latest, sigma_average):
+    #* Total MFs from mocks and data for paper
+
+    mf_used = obs_used[0]
+    mf_latest = obs_latest[0]
+
+    fig1 = plt.figure()
+
+    dt_used = plt.errorbar(mf_used[0], mf_used[1], 
+                yerr=sigma_average[0:4],
+                color='k', fmt='s', ecolor='k', markersize=10, capsize=7,
+                capthick=1.5, zorder=10, marker='^')
+    dt_latest = plt.errorbar(mf_latest[0], mf_latest[1], 
+                yerr=sigma_average[0:4],
+                color='maroon', fmt='s', ecolor='k', markersize=10, capsize=7,
+                capthick=1.5, zorder=10, marker='^')
+
+    if mf_type == 'smf':
+        plt.xlabel(r'\boldmath$\log M_\star \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$', fontsize=20)
+    elif mf_type == 'bmf':
+        plt.xlabel(r'\boldmath$\log\ M_b \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$', fontsize=20)
+
+    plt.ylabel(r'\boldmath$\Phi \left[\mathrm{dlogM}\,\mathrm{Mpc}^{-3}\,\mathrm{h}^{3} \right]$', fontsize=20)
+
+    plt.legend([(dt_used), (dt_latest)], ['ECO used', 'ECO latest'],
+        handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='lower left', prop={'size':20})
+    plt.minorticks_on()
+    plt.tight_layout()
+    plt.show()
+
+    obs_shift = quantify_observables_diff(mf_used[1], mf_latest[1], sigma_average[0:4])
+    print("the mass function points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+    ############################################################################
+
+
+    #* Blue fraction from mocks and data for paper
+
+    bf_used = obs_used[1]
+    bf_latest = obs_latest[1]
+
+    fig2 = plt.figure()
+
+    dt_cen_used = plt.errorbar(bf_used[0], 
+        bf_used[2], yerr=sigma_average[4:8],
+        color='rebeccapurple', fmt='s', ecolor='rebeccapurple', 
+        markersize=5, capsize=7,
+        capthick=1.5, zorder=10, marker='^')
+    dt_sat_used = plt.errorbar(bf_used[0], bf_used[3], 
+        yerr=sigma_average[8:12],
+        color='goldenrod', fmt='s', ecolor='goldenrod', markersize=5, capsize=7,
+        capthick=1.5, zorder=10, marker='^')
+
+    dt_cen_latest = plt.errorbar(bf_latest[0], 
+        bf_latest[2], yerr=sigma_average[4:8],
+        color='midnightblue', fmt='s', ecolor='midnightblue', 
+        markersize=5, capsize=7,
+        capthick=1.5, zorder=10, marker='^')
+    dt_sat_latest = plt.errorbar(bf_latest[0], bf_latest[3], 
+        yerr=sigma_average[8:12],
+        color='orange', fmt='s', ecolor='orange', markersize=5, capsize=7,
+        capthick=1.5, zorder=10, marker='^')
+
+    if mf_type == 'smf':
+        plt.xlabel(r'\boldmath$\log M_\star \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$', fontsize=20)
+    elif mf_type == 'bmf':
+        plt.xlabel(r'\boldmath$\log M_b \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$', fontsize=20)
+    plt.ylabel(r'\boldmath$f_{blue}$', fontsize=20)
+    plt.ylim(0,1)
+    plt.legend([dt_cen_used, dt_sat_used, dt_cen_latest, dt_sat_latest], 
+        ['ECO cen used', 'ECO sat used', 'ECO cen latest', 'ECO sat latest'],
+        handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='upper right', prop={'size':17})
+    plt.minorticks_on()
+    plt.tight_layout()
+    plt.show()
+
+    obs_shift = quantify_observables_diff(bf_used[2], bf_latest[2], sigma_average[4:8])
+    print("the cen blue fraction points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+
+    obs_shift = quantify_observables_diff(bf_used[3], bf_latest[3], sigma_average[8:12])
+    print("the sat blue fraction points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+
+    ############################################################################
+
+    #* Velocity dispersion from mocks and data for paper
+
+    vd_used = obs_used[2]
+    vd_latest = obs_latest[2]
+
+    if mf_type == 'smf':
+        bin_min = 8.6
+        bin_max = 10.8
+    elif mf_type == 'bmf':
+        bin_min = 9.0
+        bin_max = 11.2
+    bins_red=np.linspace(bin_min,bin_max,5)
+    bins_blue=np.linspace(bin_min,bin_max,5)
+    bins_red = 0.5 * (bins_red[1:] + bins_red[:-1])
+    bins_blue = 0.5 * (bins_blue[1:] + bins_blue[:-1])
+
+    fig3 = plt.figure()
+
+    dt_red_used = plt.errorbar(bins_red, vd_used[0], yerr=sigma_average[12:16], color='indianred', fmt='^', ecolor='indianred', markersize=10, capsize=7, capthick=1.5, zorder=10)
+    dt_blue_used = plt.errorbar(bins_blue, vd_used[1], yerr=sigma_average[16:20], color='cornflowerblue', fmt='^', ecolor='cornflowerblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
+
+    dt_red_latest = plt.errorbar(bins_red, vd_latest[0], yerr=sigma_average[12:16],
+    color='maroon', fmt='^', ecolor='maroon', markersize=10, capsize=7,
+    capthick=1.5, zorder=10)
+    dt_blue_latest = plt.errorbar(bins_blue, vd_latest[1], yerr=sigma_average[16:20], color='darkblue', fmt='^', ecolor='darkblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
+
+    plt.ylabel(r'\boldmath$\log \sigma \left[\mathrm{km\ s^{-1}} \right]$', fontsize=20)
+    if mf_type == 'smf':
+        plt.xlabel(r'\boldmath$\langle\log M_{*, group\ cen}\rangle \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
+    elif mf_type == 'bmf':
+        plt.xlabel(r'\boldmath$\langle\log M_{b, group\ cen}\rangle \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
+    plt.legend([(dt_red_used, dt_blue_used), (dt_red_latest, dt_blue_latest)], 
+        ['ECO red used','ECO red latest'],
+        handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='upper left', 
+        prop={'size':20})
+    plt.minorticks_on()
+    plt.tight_layout()
+    plt.show()
+
+    obs_shift = quantify_observables_diff(vd_used[0], vd_latest[0], sigma_average[12:16])
+    print("the red velocity dispersion points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+
+    obs_shift = quantify_observables_diff(vd_used[1], vd_latest[1], sigma_average[16:20])
+    print("the blue velocity dispersion points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+
+    ############################################################################
+    #* Stacked sigma from mocks and data for paper
+
+    grpcen_used = obs_used[3]
+    grpcen_latest = obs_latest[3]
+
+    bins_red=np.linspace(1,2.8,5)
+    bins_blue=np.linspace(1,2.5,5)
+    bins_red = 0.5 * (bins_red[1:] + bins_red[:-1])
+    bins_blue = 0.5 * (bins_blue[1:] + bins_blue[:-1])
+
+    fig4 = plt.figure()
+
+    dt_red_used = plt.errorbar(bins_red, grpcen_used[0][0], yerr=sigma_average[20:24], color='indianred', fmt='^', ecolor='indianred',markersize=10, capsize=7, capthick=1.5, zorder=10)
+    dt_blue_used = plt.errorbar(bins_blue, grpcen_used[1][0], yerr=sigma_average[24:28], color='cornflowerblue', fmt='^',ecolor='cornflowerblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
+
+    dt_red_latest = plt.errorbar(bins_red, grpcen_latest[0][0], yerr=sigma_average[20:24], color='maroon', fmt='^', ecolor='maroon',markersize=10, capsize=7, capthick=1.5, zorder=10)
+    dt_blue_latest = plt.errorbar(bins_blue, grpcen_latest[1][0], yerr=sigma_average[24:28], color='darkblue', fmt='^', ecolor='darkblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
+
+    plt.xlabel(r'\boldmath$\log \sigma \left[\mathrm{km\ s^{-1}} \right]$', fontsize=20)
+    if mf_type == 'smf':
+        plt.ylabel(r'\boldmath$\log M_{*, group\ cen} \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
+    elif mf_type == 'bmf':
+        plt.ylabel(r'\boldmath$\log M_{b, group\ cen} \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
+
+    plt.legend([(dt_red_used, dt_blue_used), (dt_red_latest, dt_blue_latest)], 
+        ['ECO red used', 'ECO blue latest'],
+        handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='best', 
+        prop={'size':20})
+    plt.minorticks_on()
+    plt.tight_layout()
+    plt.show()
+
+    obs_shift = quantify_observables_diff(grpcen_used[0][0], grpcen_latest[0][0], sigma_average[20:24])
+    print("the red group cen mass points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+
+    obs_shift = quantify_observables_diff(grpcen_used[1][0], grpcen_latest[1][0], sigma_average[24:28])
+    print("the blue group cen mass points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+
 def quantify_observables_diff(stat_used, stat_latest, stat_error):
 
     stat_used = np.array(stat_used)
@@ -1198,7 +1365,7 @@ stacked_stat = "both"
 
 survey = "eco"
 machine = "mac"
-mf_type = "smf"
+mf_type = "bmf"
 quenching = "hybrid"
 level = "group"
 
@@ -1228,21 +1395,18 @@ combined_df, sigma_average = get_err_data(path_to_proc)
 
 obs_used = construct_observables(catl_file_used)
 obs_latest = construct_observables(catl_file_latest)
-  
-#* Total SMFs from mocks and data for paper
+
+compare_observables(obs_used, obs_latest, sigma_average)
+
+#* Total MFs from mocks and data for paper
 
 mf_used = obs_used[0]
-mf_latest = obs_latest[0]
 
 fig1 = plt.figure()
 
 dt_used = plt.errorbar(mf_used[0], mf_used[1], 
             yerr=sigma_average[0:4],
             color='k', fmt='s', ecolor='k', markersize=10, capsize=7,
-            capthick=1.5, zorder=10, marker='^')
-dt_latest = plt.errorbar(mf_latest[0], mf_latest[1], 
-            yerr=sigma_average[0:4],
-            color='maroon', fmt='s', ecolor='k', markersize=10, capsize=7,
             capthick=1.5, zorder=10, marker='^')
 
 if mf_type == 'smf':
@@ -1252,48 +1416,33 @@ elif mf_type == 'bmf':
 
 plt.ylabel(r'\boldmath$\Phi \left[\mathrm{dlogM}\,\mathrm{Mpc}^{-3}\,\mathrm{h}^{3} \right]$', fontsize=20)
 
-plt.legend([(dt_used), (dt_latest)], ['ECO used', 'ECO latest'],
+plt.legend([(dt_used)], ['ECO'],
     handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='lower left', prop={'size':20})
 plt.minorticks_on()
-# if mf_type == 'smf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_smf_total_offsetmocks.pdf', 
-#         bbox_inches="tight", dpi=1200)
-# elif mf_type == 'bmf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_bmf_total.pdf', 
-#         bbox_inches="tight", dpi=1200)
-plt.tight_layout()
-plt.show()
+if mf_type == 'smf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_smf_total.pdf', 
+        bbox_inches="tight", dpi=1200)
+elif mf_type == 'bmf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_bmf_total.pdf', 
+        bbox_inches="tight", dpi=1200)
 
-obs_shift = quantify_observables_diff(mf_used[1], mf_latest[1], sigma_average[0:4])
-print("the mass function points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
 ############################################################################
 
 
 #* Blue fraction from mocks and data for paper
 
 bf_used = obs_used[1]
-bf_latest = obs_latest[1]
 
 fig2 = plt.figure()
 
 dt_cen_used = plt.errorbar(bf_used[0], 
     bf_used[2], yerr=sigma_average[4:8],
     color='rebeccapurple', fmt='s', ecolor='rebeccapurple', 
-    markersize=5, capsize=7,
+    markersize=10, capsize=7,
     capthick=1.5, zorder=10, marker='^')
 dt_sat_used = plt.errorbar(bf_used[0], bf_used[3], 
     yerr=sigma_average[8:12],
-    color='goldenrod', fmt='s', ecolor='goldenrod', markersize=5, capsize=7,
-    capthick=1.5, zorder=10, marker='^')
-
-dt_cen_latest = plt.errorbar(bf_latest[0], 
-    bf_latest[2], yerr=sigma_average[4:8],
-    color='midnightblue', fmt='s', ecolor='midnightblue', 
-    markersize=5, capsize=7,
-    capthick=1.5, zorder=10, marker='^')
-dt_sat_latest = plt.errorbar(bf_latest[0], bf_latest[3], 
-    yerr=sigma_average[8:12],
-    color='orange', fmt='s', ecolor='orange', markersize=5, capsize=7,
+    color='goldenrod', fmt='s', ecolor='goldenrod', markersize=10, capsize=7,
     capthick=1.5, zorder=10, marker='^')
 
 if mf_type == 'smf':
@@ -1302,38 +1451,30 @@ elif mf_type == 'bmf':
     plt.xlabel(r'\boldmath$\log M_b \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$', fontsize=20)
 plt.ylabel(r'\boldmath$f_{blue}$', fontsize=20)
 plt.ylim(0,1)
-plt.legend([dt_cen_used, dt_sat_used, dt_cen_latest, dt_sat_latest], 
-    ['ECO cen used', 'ECO sat used', 'ECO cen latest', 'ECO sat latest'],
+plt.legend([dt_cen_used, dt_sat_used], 
+    ['ECO cen', 'ECO sat'],
     handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='upper right', prop={'size':17})
 plt.minorticks_on()
-# if mf_type == 'smf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue_offsetmocks.pdf', 
-#         bbox_inches="tight", dpi=1200)
-# elif mf_type == 'bmf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue_bary.pdf', 
-#         bbox_inches="tight", dpi=1200)
-plt.tight_layout()
-plt.show()
-
-obs_shift = quantify_observables_diff(bf_used[2], bf_latest[2], sigma_average[4:8])
-print("the cen blue fraction points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
-
-obs_shift = quantify_observables_diff(bf_used[3], bf_latest[3], sigma_average[8:12])
-print("the sat blue fraction points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
-
+if mf_type == 'smf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue.pdf', 
+        bbox_inches="tight", dpi=1200)
+elif mf_type == 'bmf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_fblue_bary.pdf', 
+        bbox_inches="tight", dpi=1200)
 ############################################################################
 
 #* Velocity dispersion from mocks and data for paper
 
 vd_used = obs_used[2]
-vd_latest = obs_latest[2]
 
 if mf_type == 'smf':
     bin_min = 8.6
+    bin_max = 10.8
 elif mf_type == 'bmf':
     bin_min = 9.0
-bins_red=np.linspace(bin_min,10.8,5)
-bins_blue=np.linspace(bin_min,10.8,5)
+    bin_max = 11.2
+bins_red=np.linspace(bin_min,bin_max,5)
+bins_blue=np.linspace(bin_min,bin_max,5)
 bins_red = 0.5 * (bins_red[1:] + bins_red[:-1])
 bins_blue = 0.5 * (bins_blue[1:] + bins_blue[:-1])
 
@@ -1342,48 +1483,30 @@ fig3 = plt.figure()
 dt_red_used = plt.errorbar(bins_red, vd_used[0], yerr=sigma_average[12:16], color='indianred', fmt='^', ecolor='indianred', markersize=10, capsize=7, capthick=1.5, zorder=10)
 dt_blue_used = plt.errorbar(bins_blue, vd_used[1], yerr=sigma_average[16:20], color='cornflowerblue', fmt='^', ecolor='cornflowerblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
 
-dt_red_latest = plt.errorbar(bins_red, vd_latest[0], yerr=sigma_average[12:16],
-color='maroon', fmt='^', ecolor='maroon', markersize=10, capsize=7,
-capthick=1.5, zorder=10)
-dt_blue_latest = plt.errorbar(bins_blue, vd_latest[1], yerr=sigma_average[16:20], color='darkblue', fmt='^', ecolor='darkblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
-
 plt.ylabel(r'\boldmath$\log \sigma \left[\mathrm{km\ s^{-1}} \right]$', fontsize=20)
 if mf_type == 'smf':
     plt.xlabel(r'\boldmath$\langle\log M_{*, group\ cen}\rangle \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
 elif mf_type == 'bmf':
     plt.xlabel(r'\boldmath$\langle\log M_{b, group\ cen}\rangle \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
-plt.legend([(dt_red_used, dt_blue_used), (dt_red_latest, dt_blue_latest)], 
-    ['ECO used','ECO latest'],
-    handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='upper left', 
+plt.legend([dt_red_used, dt_blue_used], 
+    ['ECO red', 'ECO blue'],
+    handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='best', 
     prop={'size':20})
 plt.minorticks_on()
-# if mf_type == 'smf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_avmstar_offsetmocks.pdf', 
-#         bbox_inches="tight", dpi=1200)
-# elif mf_type == 'bmf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_avmstar_bary.pdf', 
-#         bbox_inches="tight", dpi=1200)
-plt.tight_layout()
-plt.show()
-
-obs_shift = quantify_observables_diff(vd_used[0], vd_latest[0], sigma_average[12:16])
-print("the red velocity dispersion points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
-
-obs_shift = quantify_observables_diff(vd_used[1], vd_latest[1], sigma_average[16:20])
-print("the blue velocity dispersion points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+if mf_type == 'smf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp.pdf', 
+        bbox_inches="tight", dpi=1200)
+elif mf_type == 'bmf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp_bary.pdf', 
+        bbox_inches="tight", dpi=1200)
 
 ############################################################################
 #* Stacked sigma from mocks and data for paper
 
 grpcen_used = obs_used[3]
-grpcen_latest = obs_latest[3]
 
-if mf_type == 'smf':
-    bin_min = 8.6
-elif mf_type == 'bmf':
-    bin_min = 9.0
-bins_red=np.linspace(bin_min,10.8,5)
-bins_blue=np.linspace(bin_min,10.8,5)
+bins_red=np.linspace(1,2.8,5)
+bins_blue=np.linspace(1,2.5,5)
 bins_red = 0.5 * (bins_red[1:] + bins_red[:-1])
 bins_blue = 0.5 * (bins_blue[1:] + bins_blue[:-1])
 
@@ -1392,31 +1515,20 @@ fig4 = plt.figure()
 dt_red_used = plt.errorbar(bins_red, grpcen_used[0][0], yerr=sigma_average[20:24], color='indianred', fmt='^', ecolor='indianred',markersize=10, capsize=7, capthick=1.5, zorder=10)
 dt_blue_used = plt.errorbar(bins_blue, grpcen_used[1][0], yerr=sigma_average[24:28], color='cornflowerblue', fmt='^',ecolor='cornflowerblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
 
-dt_red_latest = plt.errorbar(bins_red, grpcen_latest[0][0], yerr=sigma_average[20:24], color='maroon', fmt='^', ecolor='maroon',markersize=10, capsize=7, capthick=1.5, zorder=10)
-dt_blue_latest = plt.errorbar(bins_blue, grpcen_latest[1][0], yerr=sigma_average[24:28], color='darkblue', fmt='^', ecolor='darkblue', markersize=10, capsize=7, capthick=1.5, zorder=10)
-
 plt.xlabel(r'\boldmath$\log \sigma \left[\mathrm{km\ s^{-1}} \right]$', fontsize=20)
 if mf_type == 'smf':
     plt.ylabel(r'\boldmath$\log M_{*, group\ cen} \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
 elif mf_type == 'bmf':
     plt.ylabel(r'\boldmath$\log M_{b, group\ cen} \left[\mathrm{M_\odot}\, \mathrm{h}^{-2} \right]$',fontsize=20)
 
-plt.legend([(dt_red_used, dt_blue_used), (dt_red_latest, dt_blue_latest)], 
-    ['ECO used', 'ECO latest'],
-    handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='lower right', 
+plt.legend([dt_red_used, dt_blue_used], 
+    ['ECO red', 'ECO blue'],
+    handler_map={tuple: HandlerTuple(ndivide=2, pad=0.3)}, loc='best', 
     prop={'size':20})
 plt.minorticks_on()
-# if mf_type == 'smf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp_offsetmocks.pdf', 
-#         bbox_inches="tight", dpi=1200)
-# elif mf_type == 'bmf':
-#     plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_vdisp_bary.pdf', 
-#         bbox_inches="tight", dpi=1200)
-plt.tight_layout()
-plt.show()
-
-obs_shift = quantify_observables_diff(grpcen_used[0][0], grpcen_latest[0][0], sigma_average[20:24])
-print("the red group cen mass points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
-
-obs_shift = quantify_observables_diff(grpcen_used[1][0], grpcen_latest[1][0], sigma_average[24:28])
-print("the blue group cen mass points shifted by {0} in units of sigma so at most this stat shifted by {1} sigma".format(obs_shift, np.round(max(obs_shift),2)))
+if mf_type == 'smf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_avmstar.pdf', 
+        bbox_inches="tight", dpi=1200)
+elif mf_type == 'bmf':
+    plt.savefig('/Users/asadm2/Documents/Grad_School/Research/Papers/RESOLVE_Statistics_paper/Figures/eco_avmstar_bary.pdf', 
+        bbox_inches="tight", dpi=1200)
