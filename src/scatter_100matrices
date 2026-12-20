@@ -1,0 +1,84 @@
+    """This script calculates how much scatter there is in each of the 64 points per bin across 100 realizations
+    """
+
+
+from cosmo_utils.utils import work_paths as cwpaths
+import numpy as np
+import h5py
+
+import matplotlib.pyplot as plt
+from matplotlib import rc
+
+rc('font', **{'family': 'sans-serif', 'sans-serif': ['Helvetica']}, size=7)
+rc('text', usetex=True)
+rc('text.latex', preamble=r"\usepackage{amsmath}")
+rc('axes', linewidth=1, labelsize=5)
+rc('xtick.major', width=2, size=4)
+rc('ytick.major', width=2, size=4)
+rc('xtick.minor', width=2, size=4)
+rc('ytick.minor', width=2, size=4)
+
+
+quenching = 'hybrid'
+mf_type = 'smf'
+survey = 'eco'
+machine = 'mac'
+level = 'group'
+
+dict_of_paths = cwpaths.cookiecutter_paths()
+path_to_proc = dict_of_paths['proc_dir']
+
+hf_read = h5py.File(path_to_proc + 'final_matrices/corr_matrices_28stats_{0}_{1}.h5'.format(quenching, mf_type), 'r')
+hf_read.keys()
+smf = hf_read.get('smf')
+smf = np.squeeze(np.array(smf))
+fblue_cen = hf_read.get('fblue_cen')
+fblue_cen = np.array(fblue_cen)
+fblue_sat = hf_read.get('fblue_sat')
+fblue_sat = np.array(fblue_sat)
+mean_mstar_red = hf_read.get('mean_mstar_red')
+mean_mstar_red = np.array(mean_mstar_red)
+mean_mstar_blue = hf_read.get('mean_mstar_blue')
+mean_mstar_blue = np.array(mean_mstar_blue)
+sigma_red = hf_read.get('sigma_red')
+sigma_red = np.array(sigma_red)
+sigma_blue = hf_read.get('sigma_blue')
+sigma_blue = np.array(sigma_blue)
+
+#* In bmf halo case, some mocks had -np.inf in some bin(s). 
+#* Converting to nan so it can be ignored by df.corr/df.cov
+sigma_blue[sigma_blue == -np.inf] = np.nan
+
+# Measure scatter for each point in each bin across 100 realizations
+
+smf.std(axis=0, ddof=1)
+fblue_cen.std(axis=0, ddof=1)
+fblue_sat.std(axis=0, ddof=1)
+sigma_red.std(axis=0, ddof=1)
+sigma_blue.std(axis=0, ddof=1)
+mean_mstar_red.std(axis=0, ddof=1)
+mean_mstar_blue.std(axis=0, ddof=1)
+
+
+measurements = [smf, fblue_cen, fblue_sat, sigma_red, sigma_blue, mean_mstar_red, mean_mstar_blue]
+names = ["mass function", "cen blue fraction", "sat blue fraction", "red velocity dispersion", "blue velocity dispersion", "red group cen mass", "blue group cen mass"]
+
+fig, axes = plt.subplots(2, 4, figsize=(10, 8), sharex=True,)
+positions = np.arange(1, 5)
+
+for ax, data, name in zip(axes.flat, measurements, names):
+    std = data.std(axis=0, ddof=1)            
+
+    ax.violinplot(std, positions=positions, showmedians=True)
+
+    ax.set_xticks(positions)
+    ax.tick_params(axis="both", labelsize=12)
+    ax.text(0.15, 0.95, name, transform=ax.transAxes,
+        fontsize=9, va="top", ha="left")
+
+for ax in axes.flat[len(measurements):]:
+    ax.set_visible(False)
+
+fig.supylabel(r'scatter across 100 64-mock realizations ($\boldsymbol\sigma$)', fontsize=12, x=0.005)
+fig.tight_layout()
+plt.show()
